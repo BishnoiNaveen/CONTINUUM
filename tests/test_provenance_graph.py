@@ -457,6 +457,17 @@ def test_to_dot_renders_origins_and_edges():
     assert '"ev_1" -> "find_1";' in dot
     assert '"find_1" -> "dec_1";' in dot
 
+    quoted_graph = ProvenanceGraph()
+    quoted_graph.add_node(
+        ProvenanceNode(
+            event_id='q"1',
+            sequence=1,
+            type=EventType.EVIDENCE_ADDED,
+            origin=Origin.DETERMINISTIC,
+        )
+    )
+    assert 'label="EVIDENCE_ADDED\\nq\\"1\\ndeterministic"' in to_dot(quoted_graph)
+
 
 def test_diamond_graph_and_dangling_caused_by_deduplicate():
     """Diamond dependencies and dangling caused_by IDs produce no duplicates or errors."""
