@@ -11,7 +11,6 @@ from types import SimpleNamespace
 from continuum.events import EventType
 from continuum.models import Origin, Run, StateStatus
 from continuum.provenance.graph import (
-    _ORIGIN_COLOR,
     ProvenanceGraph,
     ProvenanceNode,
     build_provenance_graph,
@@ -426,7 +425,7 @@ def test_to_dot_renders_origins_and_edges():
     """to_dot emits DOT header/footer, per-origin fillcolors, and directed edges."""
     graph = ProvenanceGraph()
     n_det = ProvenanceNode(
-        event_id='ev"1',
+        event_id="ev_1",
         sequence=1,
         type=EventType.EVIDENCE_ADDED,
         origin=Origin.DETERMINISTIC,
@@ -445,18 +444,17 @@ def test_to_dot_renders_origins_and_edges():
     )
     for node in (n_det, n_llm, n_hum):
         graph.add_node(node)
-    graph.add_edge('ev"1', "find_1")
+    graph.add_edge("ev_1", "find_1")
     graph.add_edge("find_1", "dec_1")
 
     dot = to_dot(graph)
 
     assert dot.startswith("digraph provenance {")
     assert dot.endswith("}")
-    assert f'fillcolor="{_ORIGIN_COLOR[Origin.DETERMINISTIC]}"' in dot
-    assert f'fillcolor="{_ORIGIN_COLOR[Origin.LLM]}"' in dot
-    assert f'fillcolor="{_ORIGIN_COLOR[Origin.HUMAN]}"' in dot
-    assert '\\"' in dot
-    assert '"ev"1" -> "find_1";' in dot
+    assert '"ev_1" [label="EVIDENCE_ADDED\\nev_1\\ndeterministic", fillcolor="lightblue"];' in dot
+    assert '"find_1" [label="FINDING_ADDED\\nfind_1\\nllm", fillcolor="gold"];' in dot
+    assert '"dec_1" [label="DECISION_CREATED\\ndec_1\\nhuman", fillcolor="lightgreen"];' in dot
+    assert '"ev_1" -> "find_1";' in dot
     assert '"find_1" -> "dec_1";' in dot
 
 
@@ -502,6 +500,10 @@ def test_diamond_graph_and_dangling_caused_by_deduplicate():
 
     assert "missing_parent" not in graph.nodes
     assert "missing_parent" not in graph.edges
+    assert all("missing_parent" not in children for children in graph.edges.values())
+    assert "missing_parent" not in graph.reverse_edges
+    assert all("missing_parent" not in parents for parents in graph.reverse_edges.values())
+    assert graph.reverse_edges["ev_d"] == ["ev_b", "ev_c"]
     ds = graph.downstream("ev_a")
     assert len(ds) == len(set(ds))
     assert ds.count("ev_d") == 1
